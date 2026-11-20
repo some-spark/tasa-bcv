@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0d6efd">
+  <title>Lista de Precios</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- HEADER: tasa + botón actualizar -->
+  <header class="header">
+    <div class="tasa-info">
+      <span class="tasa-label">Tasa BCV:</span>
+      <span id="tasaValor" class="tasa-valor">—</span>
+      <span id="tasaFecha" class="tasa-fecha"></span>
+    </div>
+    <button id="btnActualizarTasa" class="btn-ghost" title="Actualizar tasa">↻</button>
+  </header>
+
+  <!-- TABS: Catálogo / Carrito -->
+  <nav class="tabs" role="tablist">
+    <button role="tab" id="tabCatalogo" class="tab-activa" aria-selected="true" data-tab="catalogo">
+      Catálogo
+    </button>
+    <button role="tab" id="tabCarrito" aria-selected="false" data-tab="carrito">
+      Carrito <span id="badgeCarrito" class="badge" hidden>0</span>
+    </button>
+  </nav>
+
+  <!-- PANEL CATÁLOGO -->
+  <section id="panelCatalogo" class="panel" role="tabpanel" aria-labelledby="tabCatalogo">
+    <ul id="listaCatalogo" class="lista-productos"></ul>
+    <button id="btnAñadirProducto" class="btn-flotante" aria-label="Añadir producto">+</button>
+  </section>
+
+  <!-- PANEL CARRITO -->
+  <section id="panelCarrito" class="panel oculto" role="tabpanel" aria-labelledby="tabCarrito">
+    <ul id="listaCarrito" class="lista-carrito"></ul>
+    <div id="carritoVacio" class="carrito-vacio oculto">
+      <p>Carrito vacío</p>
+      <p class="hint">Toca un producto en Catálogo para añadirlo</p>
+    </div>
+    <div id="carritoTotales" class="carrito-totales oculto">
+      <div class="total-fila">
+        <span>Total USD:</span>
+        <span id="totalUSD">$0,00</span>
+      </div>
+      <div class="total-fila total-ves">
+        <span>Total Bs:</span>
+        <span id="totalVES">0,00 Bs</span>
+      </div>
+    </div>
+    <div id="carritoAcciones" class="carrito-acciones oculto">
+      <button id="btnVaciarCarrito" class="btn-peligro">Vaciar carrito</button>
+      <button id="btnCobrar" class="btn-principal">Cobrar</button>
+    </div>
+  </section>
+
+  <!-- MODAL AÑADIR/EDITAR PRODUCTO -->
+  <dialog id="modalProducto" class="modal">
+    <form method="dialog">
+      <h3 id="modalTitulo">Añadir producto</h3>
+      <input type="hidden" id="modalProductoId">
+      <div class="campo">
+        <label for="modalNombre">Nombre</label>
+        <input type="text" id="modalNombre" required maxlength="80" placeholder="Ej: Harina PAN 1kg">
+      </div>
+      <div class="campo">
+        <label for="modalPrecio">Precio (USD)</label>
+        <input type="number" id="modalPrecio" step="0.01" min="0" required placeholder="1.50">
+      </div>
+      <menu>
+        <button value="cancel" class="btn-ghost">Cancelar</button>
+        <button id="btnGuardarProducto" value="default" class="btn-principal">Guardar</button>
+      </menu>
+    </form>
+  </dialog>
+
+  <script src="app.js"></script>
+  <script>
+    // Registrar Service Worker
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js')
+        .catch(err => console.log('SW error:', err));
+    }
+  </script>
+</body>
+</html>
