@@ -165,7 +165,7 @@ img { max-width: 100%; height: auto; display: block; }
 .tasa-info { display: flex; align-items: center; gap: var(--espacio-2); flex: 1; min-width: 0; }
 .tasa-label { font-size: var(--tamano-pequeno); color: var(--color-texto-secundario); white-space: nowrap; }
 .tasa-valor { font-weight: 700; font-size: var(--tamano-grande); color: var(--color-primario); white-space: nowrap; }
-.tasa-fecha { font-size: var(--tamano-pequeno); color: var(--color-texto-claro); white-space: nowrap; }
+.tasa-fecha { font-size: var(--tamano-pequeno); color: var(--color-texto-claro); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .btn-ghost {
   display: inline-flex;
   align-items: center;
@@ -414,7 +414,10 @@ img { max-width: 100%; height: auto; display: block; }
 /* Móviles grandes / tablets pequeñas (≤ 480px) */
 @media (max-width: 480px) {
   .header { padding: var(--espacio-2) var(--espacio-3); }
-  .tasa-valor { font-size: var(--tamano-base); }
+  .tasa-info { flex-direction: column; gap: var(--espacio-1); align-items: flex-start; }
+  .tasa-label { white-space: normal; }
+  .tasa-valor { font-size: var(--tamano-base); width: 100%; }
+  .tasa-fecha { font-size: var(--tamano-pequeno); width: 100%; white-space: normal; }
   .tabs button[role="tab"] { padding: var(--espacio-2) var(--espacio-3); font-size: 13px; }
   .panel { padding: var(--espacio-3); }
   .producto-item { padding: var(--espacio-2) var(--espacio-3); }
