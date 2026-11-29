@@ -14,12 +14,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Checkout repositorio público (tasa-bcv)
+      - name: Checkout repositorio scraper
         uses: actions/checkout@v4
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           fetch-depth: 0
-          repository: some-spark/tasa-bcv
 
       - name: Configurar Python
         uses: actions/setup-python@v5
