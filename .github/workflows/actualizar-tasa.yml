@@ -12,12 +12,14 @@ permissions:
 jobs:
   actualizar-tasa:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - name: Checkout repositorio
+      - name: Checkout repositorio público (tasa-bcv)
         uses: actions/checkout@v4
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           fetch-depth: 0
+          repository: some-spark/tasa-bcv
 
       - name: Configurar Python
         uses: actions/setup-python@v5
@@ -29,17 +31,42 @@ jobs:
           python -m pip install --upgrade pip
           pip install requests beautifulsoup4
 
-      - name: Ejecutar scraper
-        run: python3 obtener_tasa.py
+      - name: Ejecutar scraper extendido
+        id: scraper
+        run: |
+          # Ejecutar scraper y capturar stdout
+          OUTPUT=$(python3 obtener_tasa_extendido.py)
+          echo "$OUTPUT"
+          # Extraer valores del stdout
+          echo "usd=$(echo "$OUTPUT" | grep '^usd=' | cut -d= -f2)" >> $GITHUB_OUTPUT
+          echo "eur=$(echo "$OUTPUT" | grep '^eur=' | cut -d= -f2)" >> $GITHUB_OUTPUT
+          echo "fecha=$(echo "$OUTPUT" | grep '^fecha=' | cut -d= -f2)" >> $GITHUB_OUTPUT
+          echo "cambia=$(echo "$OUTPUT" | grep '^cambia=' | cut -d= -f2)" >> $GITHUB_OUTPUT
 
-      - name: Commit y push si hay cambios
+      - name: Commit y push si hay cambios en tasa.json o tasa_historico.json
+        if: steps.scraper.outputs.cambia == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add tasa.json
+          git add tasa.json tasa_historico.json
           if ! git diff --cached --quiet; then
-            git commit -m "chore: actualiza tasa BCV $(date -u +'%Y-%m-%d')"
+            git commit -m "chore: actualiza tasa BCV ${{ steps.scraper.outputs.fecha }} (USD ${{ steps.scraper.outputs.usd }} / EUR ${{ steps.scraper.outputs.eur }})"
             git push
           else
-            echo "Sin cambios en tasa.json"
+            echo "Sin cambios en tasa.json ni tasa_historico.json"
           fi
+
+      # OPCIONAL: Push a repo privado con histórico completo (requiere secret PRIVATE_REPO_TOKEN)
+      - name: Push histórico completo a repo privado
+        if: env.PRIVATE_REPO_TOKEN != '' && steps.scraper.outputs.cambia == 'true'
+        run: |
+          git clone https://x-access-token:${{ secrets.PRIVATE_REPO_TOKEN }}@github.com/some-spark/tasa-bcv-private.git /tmp/private
+          cp tasa_full.json /tmp/private/
+          cd /tmp/private
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add tasa_full.json
+          git commit -m "chore: histórico completo ${{ steps.scraper.outputs.fecha }}"
+          git push
+        env:
+          PRIVATE_REPO_TOKEN: ${{ secrets.PRIVATE_REPO_TOKEN }}

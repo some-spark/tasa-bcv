@@ -124,14 +124,16 @@ async function cargarTasa(forzar = false) {
 
     const data = await resp.json();
 
-    // Validar estructura esperada
-    if (!data.tasa || !data.fecha_valor) throw new Error('Formato inválido');
+    // Validar estructura: nuevo formato (usd/eur) o legacy (tasa)
+    const tasaUSD = data.usd ?? data.tasa;
+    if (tasaUSD === undefined || !data.fecha_valor) throw new Error('Formato inválido');
 
     estado.tasa = {
-      tasa: Number(data.tasa),
+      tasa: Number(tasaUSD),           // USD por defecto (compatible con legacy)
       fechaValor: data.fecha_valor,
-      actualizado: data.actualizado || new Date().toISOString(),
-      fuente: 'BCV'
+      actualizado: data.scraped_at || data.actualizado || new Date().toISOString(),
+      fuente: data.fuente || 'BCV',
+      eur: data.eur ? Number(data.eur) : null  // EUR opcional para futuro
     };
 
     guardarEnStorage();
@@ -178,6 +180,9 @@ function actualizarHeaderTasa(offline = false) {
   }
 
   els.tasaFecha.textContent = `${fechaValor}${actualizadoTexto}${offline ? ' (offline)' : ''}`;
+
+  // Re-render catálogo para actualizar precios en Bs
+  renderCatalogo();
 }
 
 // ============================================================
@@ -261,16 +266,23 @@ function renderCatalogo() {
     const li = document.createElement('li');
     li.className = 'producto-item';
     li.dataset.id = prod.id;
+    const precioVES = estado.tasa ? prod.precioUSD * estado.tasa.tasa : 0;
     li.innerHTML = `
       <div class="producto-info">
         <div class="producto-nombre">${escapeHtml(prod.nombre)}</div>
       </div>
-      <div class="producto-precio">${formatearMonedaUSD(prod.precioUSD)}</div>
-      <button class="btn-editar" aria-label="Editar producto" data-id="${prod.id}">✎</button>
+      <div class="producto-precios">
+        <div class="producto-precio-usd">${formatearMonedaUSD(prod.precioUSD)}</div>
+        ${estado.tasa ? `<div class="producto-precio-ves">${formatearMonedaVES(precioVES)}</div>` : ''}
+      </div>
+      <div class="producto-acciones">
+        <button class="btn-editar" aria-label="Editar producto" data-id="${prod.id}">✎</button>
+        <button class="btn-eliminar" aria-label="Eliminar producto" data-id="${prod.id}">🗑</button>
+      </div>
     `;
-    // Click en el item (no en botón editar) → añadir al carrito
+    // Click en el item (no en botones) → añadir al carrito
     li.addEventListener('click', (e) => {
-      if (!e.target.classList.contains('btn-editar')) {
+      if (!e.target.classList.contains('btn-editar') && !e.target.classList.contains('btn-eliminar')) {
         añadirAlCarrito(prod.id);
       }
     });
@@ -278,6 +290,13 @@ function renderCatalogo() {
     li.querySelector('.btn-editar').addEventListener('click', (e) => {
       e.stopPropagation();
       abrirModalProducto(prod);
+    });
+    // Botón eliminar → confirmar y borrar
+    li.querySelector('.btn-eliminar').addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (confirm('¿Eliminar "' + prod.nombre + '" del catálogo?')) {
+        eliminarProducto(prod.id);
+      }
     });
     els.listaCatalogo.appendChild(li);
   });
@@ -374,7 +393,7 @@ function añadirAlCarrito(productoId) {
   guardarEnStorage();
   renderCarrito();
   actualizarBadgeCarrito();
-  cambiarTab('carrito'); // Cambiar a pestaña carrito automáticamente
+  // NO cambiar de pestaña: el usuario sigue en Catálogo
 }
 
 function renderCarrito() {
@@ -528,14 +547,10 @@ function renderTodo() {
 // ACTUALIZACIÓN AUTOMÁTICA DE TASA
 // ============================================================
 function configurarActualizacionAutomatica() {
-  // 1. Al volver a la pestaña (visibilitychange)
-  document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) {
-      cargarTasa(true); // forzar recarga
-    }
-  });
+  // 1. Auto-fetch solo en ventana 4-5 PM VET (hora publicación BCV)
+  // NO hacer fetch en visibilitychange (evita requests innecesarios al cambiar de app/pestaña)
+  // El usuario puede actualizar manualmente con el botón ↻ en el header
 
-  // 2. Ventana 4-5 PM VET
   function esHoraPublicacionBCV() {
     try {
       const ahora = new Date();
@@ -565,9 +580,9 @@ function configurarActualizacionAutomatica() {
     }
   }
 
-  // Verificar al cargar y cada minuto
+  // Verificar al cargar y cada 5 min (solo para detectar entrada a ventana 4-5 PM)
   iniciarIntervaloHoraBCV();
-  setInterval(iniciarIntervaloHoraBCV, 60 * 1000);
+  setInterval(iniciarIntervaloHoraBCV, 5 * 60 * 1000);
 }
 
 // ============================================================
@@ -590,14 +605,17 @@ function vincularEventos() {
 
   // Modal
   els.modalProducto.addEventListener('close', () => {
-    // Se cierra con ESC o click fuera (method="dialog")
+    // Se cierra con ESC, click fuera, o botón Cancelar
   });
+  // Botón Cancelar: cierre explícito SIN submit
+  document.getElementById('btnCancelarModal').addEventListener('click', () => {
+    els.modalProducto.close();
+  });
+  // Botón Guardar: submit del form (method="dialog" cierra nativamente tras submit)
   els.modalProducto.querySelector('form').addEventListener('submit', (e) => {
-    e.preventDefault();
+    // NO preventDefault: dejar que <dialog method="dialog"> cierre nativamente
     guardarProductoDesdeModal();
   });
-  // Botón cancelar del modal (value="cancel") cierra solo por method="dialog"
-  // Botón guardar (value="default") dispara submit
 }
 
 // ============================================================
