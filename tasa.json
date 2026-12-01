@@ -1,8 +1,8 @@
 {
-  "usd": 928.55,
-  "eur": 1016.3,
-  "fecha_valor": "2026-11-30",
+  "usd": 930.0,
+  "eur": 1012.51,
+  "fecha_valor": "2026-12-01",
   "fuente": "BCV",
-  "scraped_at": "2026-11-29T23:03:18Z",
+  "scraped_at": "2026-12-01T09:29:16Z",
   "version": 2
 }
